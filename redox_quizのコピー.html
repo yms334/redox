@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酸化還元 半反応式 トレーナー</title>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Murecho:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0f1a;
+  --surface: #141728;
+  --card: #1a1f35;
+  --border: #252d4a;
+  --text: #e8ecf8;
+  --muted: #5a6385;
+  --ox: #e07b39;
+  --ox-dim: #2a1a0a;
+  --red: #4ab8d4;
+  --red-dim: #081a22;
+  --correct: #3ec97a;
+  --wrong: #e05050;
+  --accent: #f0d060;
+  --glow-ox: rgba(224,123,57,.25);
+  --glow-red: rgba(74,184,212,.25);
+}
+*,*::before,*::after { box-sizing: border-box; margin:0; padding:0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Murecho', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 16px 60px;
+  background-image:
+    linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── HEADER ── */
+.header { text-align:center; margin-bottom:28px; }
+.header h1 {
+  font-family: 'Kaisei Decol', serif;
+  font-size: 2rem;
+  letter-spacing: .06em;
+  background: linear-gradient(120deg, var(--ox), var(--accent), var(--red));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 6px;
+}
+.header p { color: var(--muted); font-size: .8rem; letter-spacing: .08em; }
+
+/* ── SCORE ROW ── */
+.score-row {
+  display: flex; gap: 10px; justify-content: center;
+  margin-bottom: 22px; flex-wrap: wrap;
+}
+.scard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 20px;
+  text-align: center; min-width: 90px;
+}
+.scard small { display:block; font-size:.58rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.snum { font-size:1.4rem; font-weight:700; }
+
+/* ── TABS ── */
+.tabs {
+  display:flex; gap:0; border: 1px solid var(--border);
+  border-radius:8px; overflow:hidden; width:fit-content;
+  margin: 0 auto 22px;
+}
+.tab {
+  padding:9px 18px; font-size:.78rem; font-weight:600;
+  letter-spacing:.06em; cursor:pointer; border:none;
+  background:var(--surface); color:var(--muted);
+  transition: all .2s; border-right:1px solid var(--border);
+}
+.tab:last-child { border-right:none; }
+.tab.ox.active  { background:var(--ox); color:#fff; }
+.tab.red.active { background:var(--red); color:#0c0f1a; }
+.tab.all.active { background:var(--accent); color:#0c0f1a; }
+
+/* ── MAIN ── */
+.main { width:100%; max-width:660px; }
+
+/* ── PROGRESS ── */
+.prog-row { display:flex; align-items:center; gap:10px; margin-bottom:18px; font-size:.75rem; color:var(--muted); }
+.pbar { flex:1; height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+.pbar-fill { height:100%; background:var(--accent); border-radius:2px; transition:width .4s; }
+
+/* ── QUESTION CARD ── */
+.q-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 28px 22px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.q-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:3px;
+  border-radius:16px 16px 0 0;
+}
+.q-card.ox::before { background: linear-gradient(90deg, var(--ox), transparent); box-shadow:0 0 20px var(--glow-ox); }
+.q-card.red::before { background: linear-gradient(90deg, var(--red), transparent); box-shadow:0 0 20px var(--glow-red); }
+
+.q-type-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:.65rem; font-weight:700; letter-spacing:1.5px;
+  text-transform:uppercase; padding:4px 10px; border-radius:20px;
+  margin-bottom:16px;
+}
+.q-type-badge.ox { background:var(--ox-dim); color:var(--ox); border:1px solid rgba(224,123,57,.3); }
+.q-type-badge.red { background:var(--red-dim); color:var(--red); border:1px solid rgba(74,184,212,.3); }
+
+.q-meta { margin-bottom:12px; }
+.q-name { font-size:1.05rem; font-weight:600; margin-bottom:4px; }
+.q-cond { font-size:.75rem; color:var(--muted); }
+
+/* ── EQUATION DISPLAY ── */
+.eq-area {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius:10px;
+  padding:18px 20px;
+  margin-bottom:18px;
+}
+.eq-label { font-size:.75rem; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
+
+/* TEXT INPUT */
+.text-input {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  font-size: 1.15rem;
+  outline: none;
+  transition: all 0.2s;
+}
+.text-input:focus { border-color: var(--accent); }
+.text-input.correct {
+  border-color: var(--correct);
+  background: rgba(62,201,122,.05);
+  color: var(--correct);
+}
+.text-input.wrong {
+  border-color: var(--wrong);
+  background: rgba(224,80,80,.05);
+  color: var(--wrong);
+}
+
+/* Reveal overlay for wrong */
+.correct-reveal {
+  display:none; margin-top:14px; padding:12px 16px;
+  background:rgba(62,201,122,.08); border:1px solid rgba(62,201,122,.25);
+  border-radius:8px; font-size:.9rem; color:var(--correct);
+}
+.correct-reveal.show { display:block; }
+
+/* ── ACTIONS ── */
+.actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top: 20px; }
+.btn {
+  padding:11px 26px; border:none; border-radius:9px;
+  font-family:'Murecho',sans-serif; font-size:.85rem; font-weight:700;
+  cursor:pointer; transition:all .15s; letter-spacing:.04em;
+}
+.btn:active { transform:scale(.97); }
+.btn-check { background:var(--accent); color:#0c0f1a; }
+.btn-check:hover { filter:brightness(1.1); }
+.btn-check:disabled { background:var(--border); color:var(--muted); cursor:not-allowed; }
+.btn-next  { background:var(--surface); color:var(--text); border:1px solid var(--border); display:none; }
+.btn-next:hover { border-color:var(--text); }
+.btn-skip  { background:transparent; color:var(--muted); font-size:.78rem; padding:8px 16px; }
+
+/* ── RESULT ── */
+.result-banner {
+  text-align:center; padding:13px; border-radius:9px;
+  font-weight:700; font-size:.95rem; margin-bottom:14px;
+  display:none;
+}
+.result-banner.show { display:block; }
+.result-banner.ok  { background:rgba(62,201,122,.12); color:var(--correct); border:1px solid rgba(62,201,122,.3); }
+.result-banner.ng  { background:rgba(224,80,80,.12);  color:var(--wrong);   border:1px solid rgba(224,80,80,.3); }
+
+/* ── FINISH ── */
+.finish { text-align:center; padding:48px 20px; display:none; }
+.finish.show { display:block; }
+.finish-big { font-family:'Kaisei Decol',serif; font-size:3.5rem; color:var(--accent); margin-bottom:8px; }
+.finish-sub { color:var(--muted); font-size:.88rem; margin-bottom:28px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>酸化還元　半反応式</h1>
+  <p>REDOX HALF-REACTION TRAINER</p>
+</div>
+
+<div class="score-row">
+  <div class="scard"><small>正解</small><div class="snum" id="sC">0</div></div>
+  <div class="scard"><small>問題数</small><div class="snum" id="sT">0</div></div>
+  <div class="scard"><small>正答率</small><div class="snum" id="sR">—</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab all active" onclick="setFilter('all')">すべて</button>
+  <button class="tab ox" onclick="setFilter('ox')">酸化剤</button>
+  <button class="tab red" onclick="setFilter('red')">還元剤</button>
+</div>
+
+<div class="main">
+  <div class="prog-row">
+    <span id="pTxt">Q 1</span>
+    <div class="pbar"><div class="pbar-fill" id="pFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-type-badge" id="qBadge"></div>
+    <div class="q-meta">
+      <div class="q-name" id="qName"></div>
+      <div class="q-cond" id="qCond"></div>
+    </div>
+
+    <div class="eq-area">
+      <div class="eq-label">半反応式を入力してください (例: Cl2+2e-→2Cl-)</div>
+      <input type="text" id="userInput" class="text-input" placeholder="式を入力..." oninput="checkInput()" onkeypress="handleKeyPress(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div class="correct-reveal" id="correctReveal"></div>
+    <div class="result-banner" id="resultBanner"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-check" id="btnCheck" onclick="checkAnswer()" disabled>答え合わせ</button>
+    <button class="btn btn-next"  id="btnNext"  onclick="nextQ()">次の問題 →</button>
+    <button class="btn btn-skip"  onclick="skipQ()">スキップ</button>
+  </div>
+
+  <div class="finish" id="finish">
+    <div class="finish-big" id="finBig"></div>
+    <div class="finish-sub" id="finSub"></div>
+    <button class="btn btn-check" onclick="restart()">もう一度</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════
+   DATA
+   Each question includes 'plain' which is the strictly formatted
+   expected answer without spaces.
+═══════════════════════════════════════════════════════ */
+const Q = [
+  {
+    name: 'ハロゲン（Cl₂）', cond: '水溶液中', type: 'ox',
+    hint: 'Cl₂ + 2e⁻ → 2Cl⁻',
+    plain: 'Cl2+2e-=2Cl-'
+  },
+  {
+    name: '過酸化水素 H₂O₂', cond: '酸性条件', type: 'ox',
+    hint: 'H₂O₂ + 2H⁺ + 2e⁻ → 2H₂O',
+    plain: 'H2O2+2H++2e-=2H2O'
+  },
+  {
+    name: '過酸化水素 H₂O₂', cond: '中性・塩基性条件', type: 'ox',
+    hint: 'H₂O₂ + 2e⁻ → 2OH⁻',
+    plain: 'H2O2+2e-=2OH-'
+  },
+  {
+    name: '濃硝酸 HNO₃', cond: '水溶液中', type: 'ox',
+    hint: 'HNO₃ + H⁺ + e⁻ → NO₂ + H₂O',
+    plain: 'HNO3+H++e-=NO2+H2O'
+  },
+  {
+    name: '希硝酸 HNO₃', cond: '水溶液中', type: 'ox',
+    hint: 'HNO₃ + 3H⁺ + 3e⁻ → NO + 2H₂O',
+    plain: 'HNO3+3H++3e-=NO+2H2O'
+  },
+  {
+    name: '過マンガン酸カリウム KMnO₄', cond: '酸性条件', type: 'ox',
+    hint: 'MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O',
+    plain: 'MnO4-+8H++5e-=Mn2++4H2O'
+  },
+  {
+    name: '過マンガン酸カリウム KMnO₄', cond: '中性・塩基性条件', type: 'ox',
+    hint: 'MnO₄⁻ + 2H₂O + 3e⁻ → MnO₂ + 4OH⁻',
+    plain: 'MnO4-+2H2O+3e-=MnO2+4OH-'
+  },
+  {
+    name: 'ニクロム酸カリウム K₂Cr₂O₇', cond: '酸性条件', type: 'ox',
+    hint: 'Cr₂O₇²⁻ + 14H⁺ + 6e⁻ → 2Cr³⁺ + 7H₂O',
+    plain: 'Cr2O72-+14H++6e-=2Cr3++7H2O'
+  },
+  {
+    name: '二酸化硫黄 SO₂', cond: '酸性条件（酸化剤）', type: 'ox',
+    hint: 'SO₂ + 4H⁺ + 4e⁻ → S + 2H₂O',
+    plain: 'SO2+4H++4e-=S+2H2O'
+  },
+  {
+    name: '過酸化水素 H₂O₂', cond: '水溶液中（還元剤）', type: 'red',
+    hint: 'H₂O₂ → O₂ + 2H⁺ + 2e⁻',
+    plain: 'H2O2=O2+2H++2e-'
+  },
+  {
+    name: 'ヨウ化カリウム KI', cond: '水溶液中', type: 'red',
+    hint: '2I⁻ → I₂ + 2e⁻',
+    plain: '2I-=I2+2e-'
+  },
+  {
+    name: '二酸化硫黄 SO₂', cond: '水溶液中（還元剤）', type: 'red',
+    hint: 'SO₂ + 2H₂O → SO₄²⁻ + 4H⁺ + 2e⁻',
+    plain: 'SO2+2H2O=SO42-+4H++2e-'
+  },
+  {
+    name: '硫化水素 H₂S', cond: '水溶液中', type: 'red',
+    hint: 'H₂S → S + 2H⁺ + 2e⁻',
+    plain: 'H2S=S+2H++2e-'
+  },
+  {
+    name: '硫酸鉄(II) FeSO₄', cond: '水溶液中', type: 'red',
+    hint: 'Fe²⁺ → Fe³⁺ + e⁻',
+    plain: 'Fe2+=Fe3++e-'
+  },
+  {
+    name: 'シュウ酸 (COOH)₂', cond: '水溶液中', type: 'red',
+    hint: '(COOH)₂ → 2CO₂ + 2H⁺ + 2e⁻',
+    plain: '(COOH)2=2CO2+2H++2e-'
+  }
+];
+
+let filter = 'all';
+let queue = [];
+let qIdx = 0;
+let correctCount = 0, totalCount = 0;
+let answered = false;
+let currentQ = null;
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['all','ox','red'][i]===f);
+  });
+  restart();
+}
+
+function buildQueue() {
+  let pool = Q.slice();
+  if(filter==='ox')  pool = pool.filter(q=>q.type==='ox');
+  if(filter==='red') pool = pool.filter(q=>q.type==='red');
+  return pool.sort(()=>Math.random()-.5);
+}
+
+function restart() {
+  correctCount=0; totalCount=0;
+  updateScore();
+  queue = buildQueue();
+  qIdx = 0;
+  answered = false;
+  document.getElementById('finish').classList.remove('show');
+  showUI(true);
+  loadQ();
+}
+
+function showUI(show) {
+  document.getElementById('qCard').style.display = show?'':'none';
+  document.querySelector('.actions').style.display = show?'':'none';
+  document.querySelector('.prog-row').style.display = show?'':'none';
+}
+
+function loadQ() {
+  if(qIdx >= queue.length) { showFinish(); return; }
+  currentQ = queue[qIdx];
+  answered = false;
+
+  document.getElementById('pTxt').textContent = `Q ${qIdx+1} / ${queue.length}`;
+  document.getElementById('pFill').style.width = `${(qIdx/queue.length)*100}%`;
+
+  const badge = document.getElementById('qBadge');
+  badge.className = 'q-type-badge ' + currentQ.type;
+  badge.textContent = currentQ.type==='ox' ? '⬆ 酸化剤' : '⬇ 還元剤';
+
+  document.getElementById('qName').textContent = currentQ.name;
+  document.getElementById('qCond').textContent = currentQ.cond;
+  document.getElementById('qCard').className = 'q-card ' + currentQ.type;
+
+  const inputEl = document.getElementById('userInput');
+  inputEl.value = '';
+  inputEl.className = 'text-input';
+  inputEl.disabled = false;
+  inputEl.focus();
+
+  document.getElementById('resultBanner').className = 'result-banner';
+  document.getElementById('correctReveal').className = 'correct-reveal';
+
+  document.getElementById('btnCheck').disabled = true;
+  document.getElementById('btnCheck').style.display = '';
+  document.getElementById('btnNext').style.display = 'none';
+}
+
+function checkInput() {
+  const val = document.getElementById('userInput').value.trim();
+  document.getElementById('btnCheck').disabled = val.length === 0;
+}
+
+function handleKeyPress(e) {
+  if (e.key === 'Enter') {
+    if (!answered && !document.getElementById('btnCheck').disabled) {
+      checkAnswer();
+    } else if (answered) {
+      nextQ();
+    }
+  }
+}
+
+function normalizeEq(str) {
+  // スペースを削除し、矢印を「=」に統一する
+  return str.replace(/→|⟶|->/g, '=').replace(/\s+/g, '');
+}
+
+function checkAnswer() {
+  if(answered) return;
+  answered = true;
+  totalCount++;
+
+  const inputEl = document.getElementById('userInput');
+  const userText = inputEl.value;
+  const userNorm = normalizeEq(userText);
+  const correctNorm = currentQ.plain;
+  
+  const ok = (userNorm === correctNorm);
+  
+  inputEl.disabled = true;
+
+  const banner = document.getElementById('resultBanner');
+  if(ok) {
+    correctCount++;
+    inputEl.classList.add('correct');
+    banner.textContent = '✅ 正解！';
+    banner.className = 'result-banner ok show';
+  } else {
+    inputEl.classList.add('wrong');
+    banner.textContent = '❌ 不正解';
+    banner.className = 'result-banner ng show';
+    const rev = document.getElementById('correctReveal');
+    rev.innerHTML = '✔ 正解：<code style="font-family:Courier New;margin-left:8px;font-size:1.1rem;">' + currentQ.hint + '</code>';
+    rev.className = 'correct-reveal show';
+  }
+
+  updateScore();
+  document.getElementById('btnCheck').style.display='none';
+  document.getElementById('btnNext').style.display='';
+  qIdx++;
+}
+
+function skipQ() {
+  if(!answered){ totalCount++; qIdx++; updateScore(); }
+  loadQ();
+}
+function nextQ() { loadQ(); }
+
+function updateScore() {
+  document.getElementById('sC').textContent = correctCount;
+  document.getElementById('sT').textContent = totalCount;
+  document.getElementById('sR').textContent = totalCount>0 ? Math.round(correctCount/totalCount*100)+'%' : '—';
+}
+
+function showFinish() {
+  showUI(false);
+  const fin = document.getElementById('finish');
+  fin.classList.add('show');
+  const pct = totalCount>0 ? Math.round(correctCount/totalCount*100) : 0;
+  document.getElementById('finBig').textContent = `${correctCount} / ${totalCount}`;
+  const msgs=['もう一度復習してみよう！','基礎はOK、さらに練習！','なかなか優秀！','完璧！酸化還元マスター！'];
+  document.getElementById('finSub').textContent = msgs[Math.min(3,Math.floor(pct/25))];
+}
+
+restart();
+</script>
+</body>
+</html>
